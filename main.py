@@ -60,6 +60,28 @@ def ip(address: str | None) -> None:
         print_saved("ip", data["ip"], data)
 
 
+@handle_errors("Error al investigar el correo")
+def email(address: str, username: str | None) -> None:
+    """Muestra los servicios en los que está registrado un correo."""
+    from src import email_osint
+
+    address = email_osint.validate_email(address)
+    if username:
+        username = email_osint.validate_username(username)
+    print_styled(message="Comprobando servicios…", color="cyan")
+    data = email_osint.investigate(address, username)
+
+    for domain in data["found"]:
+        console.print(f"[green]+[/green] {escape(domain)}", highlight=False)
+    print_styled(message=f"{len(data['found'])} servicios con cuenta de {data['checked']} comprobados", color="cyan")
+    print_styled(message=f"{len(data['inconclusive'])} sin respuesta fiable", color="yellow")
+    if username:
+        for profile in data["profiles"]:
+            console.print(f"[green]+[/green] {escape(profile['site'])}: {escape(profile['url'])}", highlight=False)
+        print_styled(message=f"{len(data['profiles'])} perfiles de {escape(username)}", color="cyan")
+    print_saved("email", address, data)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Define los comandos de la herramienta."""
     parser = argparse.ArgumentParser(
@@ -78,6 +100,10 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument("address", nargs="?", metavar="ip", help="IP pública")
     source.add_argument("--me", action="store_true", help="usa tu IP pública")
 
+    email_parser = commands.add_parser("email", help="busca los servicios en los que está registrado un correo")
+    email_parser.add_argument("address", metavar="correo")
+    email_parser.add_argument("--username", help="busca también los perfiles de este usuario (necesita sherlock)")
+
     return parser
 
 
@@ -93,6 +119,8 @@ def main() -> None:
             scan(args.target, args.vuln)
         elif args.command == "ip":
             ip(args.address)
+        elif args.command == "email":
+            email(args.address, args.username)
     except KeyboardInterrupt:
         sys.exit(130)
 
