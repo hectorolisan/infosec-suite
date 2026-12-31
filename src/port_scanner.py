@@ -51,7 +51,8 @@ def parse_nmap(xml: str) -> list[dict]:
 
 def nmap_scan(target: str, vuln: bool = False) -> list[dict]:
     """Escanea con Nmap los 1000 puertos más comunes y detecta versiones."""
-    command = ["nmap", "-sV", "-T4", "-oX", "-"]
+    # -Pn: a host that blocks ping would show as having no open ports
+    command = ["nmap", "-sV", "-T4", "-Pn", "-oX", "-"]
     if vuln:
         command += ["--script", "vuln"]
     if ":" in target:

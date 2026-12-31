@@ -1,5 +1,7 @@
 import shutil
 import socket
+import threading
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 import pytest
 
@@ -59,9 +61,12 @@ def test_vuln_needs_nmap(monkeypatch):
 
 @pytest.mark.skipif(not shutil.which("nmap"), reason="nmap no está instalado")
 def test_nmap_scan_with_the_real_binary():
-    with socket.create_server(("127.0.0.1", 8888)):
+    # a server that answers: Nmap spends minutes on a silent port
+    with HTTPServer(("127.0.0.1", 8888), SimpleHTTPRequestHandler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
         result = port_scanner.scan("127.0.0.1")
+        server.shutdown()
     assert result["engine"] == "nmap"
-    assert 8888 in [p["port"] for p in result["ports"]]
+    assert "SimpleHTTPServer" in next(p["version"] for p in result["ports"] if p["port"] == 8888)
     with pytest.raises(ValueError):
         port_scanner.nmap_scan("no-existe.invalid")
