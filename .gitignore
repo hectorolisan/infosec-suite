@@ -1,0 +1,24 @@
+# Mac OS
+.DS_Store
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+
+# Virtual environments and secrets
+.venv
+.env*
+
+# Tool caches
+.ruff_cache/
+.pytest_cache/
+
+# Claude Code
+.claude
+
+# Saved results: they contain IPs, emails and scan data
+output/
+
+# Public directory
+!public/
+!public/**
