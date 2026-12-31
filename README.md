@@ -44,7 +44,7 @@ source .venv/bin/activate     # Linux/macOS
 4. Install the dependencies:
 
 ```bash
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 pip install sherlock-project==0.16.2     # optional, for --username
 ```
 
@@ -68,8 +68,9 @@ infosec-suite/
 ├── tests/
 ├── main.py                  # Entry point: scan, ip, email and ui
 ├── decorators.py            # Error handling and styled messages
-├── requirements.txt         # Runtime dependencies
-├── requirements-dev.txt     # Adds the tests and the linter
+├── requirements.in          # Direct dependencies
+├── requirements-dev.in      # Adds the tests and the linter
+├── requirements*.txt        # Every version locked with its hash, generated from the .in files
 ├── pyproject.toml           # Ruff and pytest settings
 ├── AGENTS.md
 ├── LICENSE
@@ -80,6 +81,7 @@ infosec-suite/
 
 - `flask`: local dashboard
 - `holehe`: checks where an email is registered
+- `httpx` and `trio`: requests of the holehe checks
 - `rich`: terminal colors and tables
 
 ## Usage
@@ -92,7 +94,7 @@ infosec-suite/
 | `python main.py ip --me`                         | Shows your own public IP and its location, without saving it  |
 | `python main.py email <email>`                   | Lists the services where an email is registered               |
 | `python main.py email <email> --username <user>` | Also looks for the profiles of a username (needs sherlock)    |
-| `python main.py ui [--port 8000]`                | Starts the dashboard at `http://127.0.0.1:8000`               |
+| `python main.py ui [--port 8000]`                | Starts the dashboard and shows the link to open it            |
 | `pytest`                                         | Runs the tests (needs `requirements-dev.txt`)                 |
 | `ruff check .` and `ruff format .`               | Lint and format (needs `requirements-dev.txt`)                |
 
@@ -104,6 +106,8 @@ infosec-suite/
 
 ### Privacy
 
+- The dashboard only opens with the link that the terminal shows, which changes on each start. Other accounts of the same computer cannot read it.
+- On Linux and macOS, only your account can read `output/`. On Windows, it keeps the permissions of the project folder.
 - The queried IP goes to ipwho.is or ipinfo.io, and the email or username to each service checked.
 - The maps are loaded from OpenStreetMap, which receives the approximate coordinates and your IP. The dashboard loads the one of your own IP when it opens.
 
