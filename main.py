@@ -38,6 +38,28 @@ def scan(target: str, vuln: bool) -> None:
     print_saved("scan", target, data)
 
 
+@handle_errors("Error al geolocalizar la IP")
+def ip(address: str | None) -> None:
+    """Geolocaliza una IP o, si no se indica, la IP pública propia."""
+    from src import ip_locator
+
+    data = ip_locator.locate(ip_locator.validate_ip(address) if address is not None else "")
+
+    table = Table(show_header=False, title="Tu IP pública" if address is None else None)
+    for label, value in (
+        ("IP", data["ip"]),
+        ("País", data["country"]),
+        ("Ciudad", f"{data['city']}, {data['region']}"),
+        ("ISP", data["isp"]),
+        ("Coordenadas", f"{data['latitude']}, {data['longitude']}"),
+    ):
+        table.add_row(label, escape(value))
+    console.print(table)
+    # the user's own IP is not kept: the dashboard asks for the current one
+    if address is not None:
+        print_saved("ip", data["ip"], data)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Define los comandos de la herramienta."""
     parser = argparse.ArgumentParser(
@@ -50,6 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
     scan_parser = commands.add_parser("scan", help="escanea los puertos de un equipo")
     scan_parser.add_argument("target", help="IP o nombre de host")
     scan_parser.add_argument("--vuln", action="store_true", help="busca vulnerabilidades (necesita Nmap, más lento)")
+
+    ip_parser = commands.add_parser("ip", help="geolocaliza una IP")
+    source = ip_parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("address", nargs="?", metavar="ip", help="IP pública")
+    source.add_argument("--me", action="store_true", help="usa tu IP pública")
 
     return parser
 
@@ -64,6 +91,8 @@ def main() -> None:
     try:
         if args.command == "scan":
             scan(args.target, args.vuln)
+        elif args.command == "ip":
+            ip(args.address)
     except KeyboardInterrupt:
         sys.exit(130)
 
