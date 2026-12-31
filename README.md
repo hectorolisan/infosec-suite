@@ -66,7 +66,7 @@ infosec-suite/
 │   ├── storage.py           # Reads and writes the JSON history
 │   └── web.py               # Flask dashboard
 ├── tests/
-├── main.py                  # Entry point: scan, ip, email and ui
+├── main.py                  # Entry point: scan, ip, email, ui and clear
 ├── decorators.py            # Error handling and styled messages
 ├── requirements.in          # Direct dependencies
 ├── requirements-dev.in      # Adds the tests and the linter
@@ -95,6 +95,7 @@ infosec-suite/
 | `python main.py email <email>`                   | Lists the services where an email is registered               |
 | `python main.py email <email> --username <user>` | Also looks for the profiles of a username (needs sherlock)    |
 | `python main.py ui [--port 8000]`                | Starts the dashboard and shows the link to open it            |
+| `python main.py clear`                           | Deletes the saved results, after a confirmation               |
 | `pytest`                                         | Runs the tests (needs `requirements-dev.txt`)                 |
 | `ruff check .` and `ruff format .`               | Lint and format (needs `requirements-dev.txt`)                |
 
@@ -113,7 +114,7 @@ infosec-suite/
 
 ## Output
 
-Each result is saved as a JSON file in `output/`, which the dashboard reads. To delete the history, delete the files.
+Each result is saved as a JSON file in `output/`, which the dashboard reads. `python main.py clear` deletes them all.
 
 ## License
 

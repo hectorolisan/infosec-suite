@@ -97,6 +97,22 @@ def ui(port: int) -> None:
     create_app(token).run(host=HOST, port=port, debug=False)
 
 
+@handle_errors("Error al borrar el historial")
+def clear() -> None:
+    """Borra los resultados guardados, después de confirmarlo."""
+    files = storage.saved_files()
+    if not files:
+        print_styled(message="No hay resultados guardados", color="yellow")
+        return
+    answer = console.input(f"Resultados guardados: {len(files)}. ¿Borrarlos? No se pueden recuperar. (s/N) ")
+    if answer.strip().lower() not in ("s", "sí", "si"):
+        print_styled(message="No se ha borrado nada", color="yellow")
+        return
+    for path in files:
+        path.unlink()
+    print_styled(message=f"Resultados borrados: {len(files)}", color="green")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Define los comandos de la herramienta."""
     parser = argparse.ArgumentParser(
@@ -121,6 +137,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     ui_parser = commands.add_parser("ui", help="arranca el dashboard web local")
     ui_parser.add_argument("--port", type=int, default=8000, help="puerto (por defecto, 8000)")
+
+    commands.add_parser("clear", help="borra los resultados guardados")
     return parser
 
 
@@ -138,6 +156,8 @@ def main() -> None:
             ip(args.address)
         elif args.command == "email":
             email(args.address, args.username)
+        elif args.command == "clear":
+            clear()
         else:
             ui(args.port)
     except KeyboardInterrupt:

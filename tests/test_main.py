@@ -1,5 +1,8 @@
+import pytest
+
 import main
 from decorators import clean
+from src import storage
 
 
 def test_clean_removes_control_characters_and_markup():
@@ -32,3 +35,21 @@ def test_ui_never_turns_on_the_debugger(monkeypatch):
     assert options["host"] == "127.0.0.1"
     assert not options["use_debugger"]
     assert not options["use_reloader"]
+
+
+@pytest.mark.parametrize(("answer", "remaining"), [("s", 0), ("Sí", 0), ("", 3), ("n", 3)])
+def test_clear_deletes_only_the_history_and_only_if_confirmed(output_dir, monkeypatch, answer, remaining):
+    for module in ("scan", "ip", "email"):
+        storage.save(module, "x", {})
+    (output_dir / "notas.json").touch()
+    monkeypatch.setattr(main.console, "input", lambda _: answer)
+
+    main.clear()
+
+    assert len(storage.saved_files()) == remaining
+    assert (output_dir / "notas.json").exists()
+
+
+def test_clear_does_not_ask_without_history(monkeypatch):
+    monkeypatch.setattr(main.console, "input", lambda _: pytest.fail("no debe preguntar"))
+    main.clear()

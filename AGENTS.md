@@ -11,7 +11,7 @@ Local CLI for port scanning, IP geolocation and email OSINT, with a read-only Fl
 Use the virtual environment in `.venv`.
 
 - `pip install --require-hashes -r requirements-dev.txt`: install everything
-- `python main.py scan|ip|email|ui`: run the tool
+- `python main.py scan|ip|email|ui|clear`: run the tool
 - `ruff check .` and `ruff format .`: lint and format
 - `pytest`: tests. The one that runs the real Nmap is skipped if it is not installed; CI installs it
 
@@ -34,6 +34,7 @@ uv pip compile requirements-dev.in -o requirements-dev.txt --universal --python-
 - **sherlock**: optional, run as a process with the Python of the virtual environment. Version 0.16.2 ignores `--output` with `--csv`: use `--folderoutput`. It runs with a temporary folder as `cwd`, because `python -m` imports from the current directory. If it fails, the result keeps the email data and adds `username_error`.
 - **Geolocation**: `PROVIDERS` in `src/ip_locator.py`, in order of preference. Each one needs a function that returns the common fields.
 - **Own public IP**: never saved.
+- **History**: a new module also goes in `saved_files()` of `src/storage.py`, or `clear` leaves its results behind.
 - **Dashboard security**: it listens only on `127.0.0.1` and each start creates a token, which the link exchanges for a cookie; every page needs it, static files included. Debug mode is always off. `TRUSTED_HOSTS` blocks DNS rebinding and the CSP forbids inline scripts and styles. It has no actions, so it needs no CSRF protection: add it before adding any form.
 - **Imports inside commands**: each command imports its module when it runs, because holehe and Flask are slow to load.
 - **`decorators.py`** is shared with other Python projects. `handle_errors` exits the process, so use it only in `main.py`, never in `src/`.
