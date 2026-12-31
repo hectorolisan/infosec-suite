@@ -1,4 +1,4 @@
-import shutil
+import os
 import socket
 import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -53,13 +53,28 @@ def test_tcp_scan_finds_only_the_open_port(open_port):
         assert [p["port"] for p in port_scanner.tcp_scan("127.0.0.1", ports)] == [open_port]
 
 
+def test_find_nmap_ignores_the_current_directory(tmp_path, monkeypatch):
+    planted, trusted = tmp_path / "planted", tmp_path / "trusted"
+    name = "nmap.exe" if os.name == "nt" else "nmap"
+    for folder in (planted, trusted):
+        folder.mkdir()
+        (folder / name).touch(mode=0o755)
+    monkeypatch.chdir(planted)
+
+    monkeypatch.setenv("PATH", os.pathsep.join([".", ""]))
+    assert port_scanner.find_nmap() is None
+
+    monkeypatch.setenv("PATH", os.pathsep.join([".", str(trusted)]))
+    assert port_scanner.find_nmap() == str(trusted / name)
+
+
 def test_vuln_needs_nmap(monkeypatch):
-    monkeypatch.setattr(port_scanner.shutil, "which", lambda _: None)
+    monkeypatch.setattr(port_scanner, "find_nmap", lambda: None)
     with pytest.raises(RuntimeError, match="Nmap"):
         port_scanner.scan("127.0.0.1", vuln=True)
 
 
-@pytest.mark.skipif(not shutil.which("nmap"), reason="nmap no está instalado")
+@pytest.mark.skipif(not port_scanner.find_nmap(), reason="nmap no está instalado")
 def test_nmap_scan_with_the_real_binary():
     # a server that answers: Nmap spends minutes on a silent port
     with HTTPServer(("127.0.0.1", 8888), SimpleHTTPRequestHandler) as server:
@@ -69,4 +84,4 @@ def test_nmap_scan_with_the_real_binary():
     assert result["engine"] == "nmap"
     assert "SimpleHTTPServer" in next(p["version"] for p in result["ports"] if p["port"] == 8888)
     with pytest.raises(ValueError):
-        port_scanner.nmap_scan("no-existe.invalid")
+        port_scanner.nmap_scan(port_scanner.find_nmap(), "no-existe.invalid")

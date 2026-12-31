@@ -74,13 +74,18 @@ def find_username(username: str) -> list[dict]:
         # with --csv, sherlock 0.16.2 ignores --output
         report = Path(folder) / f"{username}.csv"
         command = [sys.executable, "-m", "sherlock_project", "--csv", "--folderoutput", folder, "--no-color"]
-        result = subprocess.run(
-            [*command, "--timeout", str(TIMEOUT), username],
-            capture_output=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=SHERLOCK_TIMEOUT,
-        )
+        try:
+            result = subprocess.run(
+                [*command, "--timeout", str(TIMEOUT), username],
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=SHERLOCK_TIMEOUT,
+                # -m imports from the current directory: a private one, not the user's
+                cwd=folder,
+            )
+        except subprocess.TimeoutExpired as e:
+            raise RuntimeError("sherlock ha superado el tiempo máximo") from e
         if not report.exists():
             raise RuntimeError(result.stderr.strip()[-300:] or "sherlock ha fallado")
         return parse_sherlock(report)
@@ -93,5 +98,10 @@ def investigate(email: str, username: str | None = None) -> dict:
         raise RuntimeError("--username necesita sherlock: pip install sherlock-project==0.16.2")
     data = check_email(email)
     if username:
-        data |= {"username": username, "profiles": find_username(username)}
+        data |= {"username": username, "profiles": []}
+        try:
+            data["profiles"] = find_username(username)
+        except (RuntimeError, OSError) as e:
+            # one slow site must not discard the email results
+            data["username_error"] = str(e)
     return data

@@ -1,3 +1,5 @@
+import subprocess
+
 import pytest
 
 from src import email_osint
@@ -52,3 +54,38 @@ def test_username_without_sherlock_fails_before_checking_the_email(monkeypatch):
     monkeypatch.setattr(email_osint, "check_email", lambda _: pytest.fail("no debe ejecutarse"))
     with pytest.raises(RuntimeError, match="sherlock"):
         email_osint.investigate("ana@example.com", "ana")
+
+
+def test_sherlock_failure_keeps_the_email_results(monkeypatch):
+    def fail(*args, **kwargs):
+        raise subprocess.TimeoutExpired("sherlock", 600)
+
+    data = {"checked": 1, "found": ["spotify.com"], "inconclusive": []}
+    monkeypatch.setattr(email_osint, "find_spec", lambda _: True)
+    monkeypatch.setattr(email_osint, "check_email", lambda _: data)
+    monkeypatch.setattr(email_osint.subprocess, "run", fail)
+
+    result = email_osint.investigate("ana@example.com", "ana")
+
+    assert result["found"] == ["spotify.com"]
+    assert result["profiles"] == []
+    assert "tiempo máximo" in result["username_error"]
+
+
+def test_sherlock_does_not_import_from_the_current_directory(tmp_path, monkeypatch):
+    trusted, planted = tmp_path / "trusted", tmp_path / "planted"
+    trusted.mkdir()
+    planted.mkdir()
+    # stands in for sherlock, also when it is installed
+    (trusted / "sherlock_project.py").write_text(
+        "import pathlib, sys\n"
+        "folder = pathlib.Path(sys.argv[sys.argv.index('--folderoutput') + 1])\n"
+        "row = 'name,url_user,exists\\nGitHub,https://github.com/ana,Claimed\\n'\n"
+        "(folder / 'ana.csv').write_text(row)\n",
+        encoding="utf-8",
+    )
+    (planted / "sherlock_project.py").write_text("raise SystemExit('planted')", encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(trusted))
+    monkeypatch.chdir(planted)
+
+    assert email_osint.find_username("ana") == [{"site": "GitHub", "url": "https://github.com/ana"}]

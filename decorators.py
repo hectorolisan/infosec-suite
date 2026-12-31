@@ -4,10 +4,16 @@ from functools import wraps
 from typing import ParamSpec, TypeVar
 
 from rich.console import Console
+from rich.markup import escape
 
 P = ParamSpec("P")
 R = TypeVar("R")
 console = Console()
+
+
+def clean(text: object) -> str:
+    """Prepara un texto externo para la terminal: sin caracteres de control ni marcado de rich."""
+    return escape("".join(char for char in str(text) if char == "\n" or char.isprintable()))
 
 
 def print_styled(message: str, error_type: str | None = None, color: str = "white") -> None:
@@ -25,7 +31,7 @@ def handle_errors(error_message: str) -> Callable[[Callable[P, R]], Callable[P, 
                 return func(*args, **kwargs)
             except Exception as e:
                 error_type = type(e).__name__
-                print_styled(message=f"{error_message}: {str(e)}\n", error_type=error_type, color="red")
+                print_styled(message=f"{error_message}: {clean(e)}\n", error_type=error_type, color="red")
                 sys.exit(1)
                 raise
 

@@ -8,7 +8,9 @@ OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output"
 def save(module: str, target: str, data: dict) -> Path:
     """Guarda un resultado como JSON en output/."""
     now = datetime.now(timezone.utc)
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(mode=0o700, exist_ok=True)
+    # also for a folder created before: other accounts must not read the results
+    OUTPUT_DIR.chmod(0o700)
     # target stays out of the file name: it may hold characters Windows rejects
     path = OUTPUT_DIR / f"{module}_{now:%Y%m%d_%H%M%S_%f}.json"
     record = {"module": module, "target": target, "date": now.isoformat(), "data": data}

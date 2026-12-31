@@ -78,11 +78,15 @@
       </p>
       {% if record.data.username %}
       <h3>Perfiles de {{ record.data.username }}</h3>
+      {% if record.data.username_error %}
+      <p class="warn">La búsqueda ha fallado: {{ record.data.username_error }}</p>
+      {% else %}
       <ul class="list">
         {% for profile in record.data.profiles %}
         <li class="badge"><a href="{{ profile.url }}" target="_blank" rel="noopener noreferrer">{{ profile.site }}</a></li>
         {% else %}<li>Ninguno</li>{% endfor %}
       </ul>
+      {% endif %}
       {% endif %}
     </div>
   </details>

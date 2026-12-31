@@ -1,5 +1,5 @@
+import os
 import re
-import shutil
 import socket
 import subprocess
 import xml.etree.ElementTree as ET
@@ -28,6 +28,17 @@ def validate_target(target: str) -> str:
     raise ValueError("El objetivo debe ser una IP o un nombre de host")
 
 
+def find_nmap() -> str | None:
+    """Busca Nmap en las carpetas del PATH."""
+    # neither shutil.which nor a bare name: on Windows both try the current directory first
+    name = "nmap.exe" if os.name == "nt" else "nmap"
+    for folder in os.get_exec_path():
+        path = os.path.join(folder, name)
+        if os.path.isabs(folder) and os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None
+
+
 def parse_nmap(xml: str) -> list[dict]:
     """Extrae los puertos abiertos del XML de Nmap."""
     ports = []
@@ -49,10 +60,10 @@ def parse_nmap(xml: str) -> list[dict]:
     return ports
 
 
-def nmap_scan(target: str, vuln: bool = False) -> list[dict]:
+def nmap_scan(nmap: str, target: str, vuln: bool = False) -> list[dict]:
     """Escanea con Nmap los 1000 puertos más comunes y detecta versiones."""
     # -Pn: a host that blocks ping would show as having no open ports
-    command = ["nmap", "-sV", "-T4", "-Pn", "-oX", "-"]
+    command = [nmap, "-sV", "-T4", "-Pn", "-oX", "-"]
     if vuln:
         command += ["--script", "vuln"]
     if ":" in target:
@@ -99,8 +110,8 @@ def tcp_scan(target: str, ports: tuple[int, ...] = COMMON_PORTS) -> list[dict]:
 
 def scan(target: str, vuln: bool = False) -> dict:
     """Escanea un equipo con Nmap o, si no está instalado, con el escáner propio."""
-    if shutil.which("nmap"):
-        return {"engine": "nmap", "vuln": vuln, "ports": nmap_scan(target, vuln)}
+    if nmap := find_nmap():
+        return {"engine": "nmap", "vuln": vuln, "ports": nmap_scan(nmap, target, vuln)}
     if vuln:
         raise RuntimeError("--vuln necesita Nmap: https://nmap.org/download")
     return {"engine": "tcp", "vuln": False, "ports": tcp_scan(target)}

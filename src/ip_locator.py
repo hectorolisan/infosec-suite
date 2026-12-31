@@ -3,6 +3,7 @@ from ipaddress import ip_address
 from urllib.request import urlopen
 
 TIMEOUT = 5
+MAX_BYTES = 65536
 
 
 def from_ipwhois(data: dict) -> dict:
@@ -16,8 +17,8 @@ def from_ipwhois(data: dict) -> dict:
         "region": data["region"],
         "city": data["city"],
         "isp": data["connection"]["isp"],
-        "latitude": data["latitude"],
-        "longitude": data["longitude"],
+        "latitude": float(data["latitude"]),
+        "longitude": float(data["longitude"]),
     }
 
 
@@ -59,7 +60,10 @@ def locate(ip: str = "") -> dict:
         try:
             # ipinfo.io serves the caller at /json, not at //json
             with urlopen(url.format(ip=ip).replace("//json", "/json"), timeout=TIMEOUT) as response:
-                return parse(json.load(response))
+                body = response.read(MAX_BYTES + 1)
+            if len(body) > MAX_BYTES:
+                raise ValueError("respuesta demasiado grande")
+            return parse(json.loads(body))
         except (OSError, ValueError, KeyError, TypeError):
             # next provider: this one is down, rate limited or has no data
             continue

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 
 import argparse
+import secrets
 import sys
 
-from rich.markup import escape
 from rich.table import Table
 
-from decorators import console, handle_errors, print_styled
+from decorators import clean, console, handle_errors, print_styled
 from src import storage
 
 
@@ -22,7 +22,7 @@ def scan(target: str, vuln: bool) -> None:
     from src import port_scanner
 
     target = port_scanner.validate_target(target)
-    print_styled(message=f"Escaneando {escape(target)}…", color="cyan")
+    print_styled(message=f"Escaneando {clean(target)}…", color="cyan")
     data = port_scanner.scan(target, vuln)
 
     if data["engine"] == "tcp":
@@ -31,7 +31,7 @@ def scan(target: str, vuln: bool) -> None:
         table = Table("Puerto", "Servicio", "Versión", "Vulnerabilidades")
         for port in data["ports"]:
             row = (f"{port['port']}/{port['protocol']}", port["service"], port["version"], ", ".join(port["vulns"]))
-            table.add_row(*map(escape, row))
+            table.add_row(*map(clean, row))
         console.print(table)
     else:
         print_styled(message="Ningún puerto abierto", color="yellow")
@@ -53,7 +53,7 @@ def ip(address: str | None) -> None:
         ("ISP", data["isp"]),
         ("Coordenadas", f"{data['latitude']}, {data['longitude']}"),
     ):
-        table.add_row(label, escape(value))
+        table.add_row(label, clean(value))
     console.print(table)
     # the user's own IP is not kept: the dashboard asks for the current one
     if address is not None:
@@ -72,13 +72,17 @@ def email(address: str, username: str | None) -> None:
     data = email_osint.investigate(address, username)
 
     for domain in data["found"]:
-        console.print(f"[green]+[/green] {escape(domain)}", highlight=False)
+        console.print(f"[green]+[/green] {clean(domain)}", highlight=False)
     print_styled(message=f"{len(data['found'])} servicios con cuenta de {data['checked']} comprobados", color="cyan")
     print_styled(message=f"{len(data['inconclusive'])} sin respuesta fiable", color="yellow")
-    if username:
+    if "username_error" in data:
+        print_styled(
+            message=f"La búsqueda de {clean(username)} ha fallado: {clean(data['username_error'])}", color="red"
+        )
+    elif username:
         for profile in data["profiles"]:
-            console.print(f"[green]+[/green] {escape(profile['site'])}: {escape(profile['url'])}", highlight=False)
-        print_styled(message=f"{len(data['profiles'])} perfiles de {escape(username)}", color="cyan")
+            console.print(f"[green]+[/green] {clean(profile['site'])}: {clean(profile['url'])}", highlight=False)
+        print_styled(message=f"{len(data['profiles'])} perfiles de {clean(username)}", color="cyan")
     print_saved("email", address, data)
 
 
@@ -87,8 +91,10 @@ def ui(port: int) -> None:
     """Arranca el dashboard, accesible solo desde este equipo."""
     from src.web import HOST, create_app
 
-    print_styled(message=f"Dashboard en http://{HOST}:{port} (Ctrl+C para salir)", color="green")
-    create_app().run(host=HOST, port=port)
+    token = secrets.token_urlsafe(16)
+    print_styled(message=f"Dashboard en http://{HOST}:{port}/?token={token} (Ctrl+C para salir)", color="green")
+    # explicit: FLASK_DEBUG in the environment would turn on the debugger, which runs code
+    create_app(token).run(host=HOST, port=port, debug=False)
 
 
 def build_parser() -> argparse.ArgumentParser:
