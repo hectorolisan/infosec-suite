@@ -28,3 +28,8 @@ def load(module: str) -> list[dict]:
             # one damaged file must not hide the rest of the history
             continue
     return records
+
+
+def saved_files() -> list[Path]:
+    """Devuelve los archivos del historial, sin otros que haya en la carpeta."""
+    return [path for module in ("scan", "ip", "email") for path in OUTPUT_DIR.glob(f"{module}_*.json")]
