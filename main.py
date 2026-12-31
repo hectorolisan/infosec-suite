@@ -82,6 +82,15 @@ def email(address: str, username: str | None) -> None:
     print_saved("email", address, data)
 
 
+@handle_errors("Error al arrancar el dashboard")
+def ui(port: int) -> None:
+    """Arranca el dashboard, accesible solo desde este equipo."""
+    from src.web import HOST, create_app
+
+    print_styled(message=f"Dashboard en http://{HOST}:{port} (Ctrl+C para salir)", color="green")
+    create_app().run(host=HOST, port=port)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Define los comandos de la herramienta."""
     parser = argparse.ArgumentParser(
@@ -104,6 +113,8 @@ def build_parser() -> argparse.ArgumentParser:
     email_parser.add_argument("address", metavar="correo")
     email_parser.add_argument("--username", help="busca también los perfiles de este usuario (necesita sherlock)")
 
+    ui_parser = commands.add_parser("ui", help="arranca el dashboard web local")
+    ui_parser.add_argument("--port", type=int, default=8000, help="puerto (por defecto, 8000)")
     return parser
 
 
@@ -121,6 +132,8 @@ def main() -> None:
             ip(args.address)
         elif args.command == "email":
             email(args.address, args.username)
+        else:
+            ui(args.port)
     except KeyboardInterrupt:
         sys.exit(130)
 

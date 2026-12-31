@@ -1,0 +1,12 @@
+<div class="ip">
+  <div>
+    <p class="ip-address">{{ ip.ip }}</p>
+    <dl>
+      <dt>País</dt><dd>{{ ip.country }}</dd>
+      <dt>Ciudad</dt><dd>{{ ip.city }}, {{ ip.region }}</dd>
+      <dt>ISP</dt><dd>{{ ip.isp }}</dd>
+      <dt>Coordenadas</dt><dd>{{ ip.latitude }}, {{ ip.longitude }}</dd>
+    </dl>
+  </div>
+  <iframe src="{{ ip | map_url }}" title="Mapa de {{ ip.city }}" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>
+</div>

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block head %}<script src="{{ url_for('static', filename='my-ip.js') }}" defer></script>{% endblock %}
+
+{% macro empty(command) %}
+<p class="card empty muted">Sin resultados todavía. Ejecuta <code>python main.py {{ command }}</code> y recarga la página.</p>
+{% endmacro %}
+
+{% macro heading(record, badge) %}
+<summary>
+  <span class="target">{{ record.target }}</span>
+  <span class="badge">{{ badge }}</span>
+  <time datetime="{{ record.date }}">{{ record.date | format_date }}</time>
+</summary>
+{% endmacro %}
+
+{% block main %}
+<section class="card pinned" aria-labelledby="my-ip-title">
+  <h2 id="my-ip-title">Tu IP pública</h2>
+  <div id="my-ip" aria-live="polite"><p class="status muted">Consultando…</p></div>
+</section>
+
+<section aria-labelledby="scan-title">
+  <h2 id="scan-title">Puertos y servicios</h2>
+  {% for record in scan %}
+  <details class="card">
+    {{ heading(record, record.data.ports | length ~ (" abierto" if record.data.ports | length == 1 else " abiertos")) }}
+    <div class="body">
+      {% if record.data.ports %}
+      <table>
+        <thead><tr><th>Puerto</th><th>Servicio</th><th>Versión</th><th>Vulnerabilidades</th></tr></thead>
+        <tbody>
+          {% for port in record.data.ports %}
+          <tr>
+            <td>{{ port.port }}/{{ port.protocol }}</td>
+            <td>{{ port.service or "—" }}</td>
+            <td>{{ port.version or "—" }}</td>
+            <td{% if port.vulns %} class="bad"{% endif %}>{{ port.vulns | join(", ") or "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>Ningún puerto abierto.</p>
+      {% endif %}
+      {% if record.data.engine == "tcp" %}
+      <p class="muted">Escáner propio, sin versiones. Instala Nmap para detectarlas.</p>
+      {% elif not record.data.vuln %}
+      <p class="muted">Vulnerabilidades sin comprobar. Usa <code>--vuln</code> para buscarlas.</p>
+      {% endif %}
+    </div>
+  </details>
+  {% else %}{{ empty("scan <target>") }}{% endfor %}
+</section>
+
+<section aria-labelledby="ip-title">
+  <h2 id="ip-title">IP consultadas</h2>
+  {% for record in ip %}
+  <details class="card">
+    {{ heading(record, record.data.city ~ ", " ~ record.data.country) }}
+    {% with ip = record.data %}{% include "ip.html" %}{% endwith %}
+  </details>
+  {% else %}{{ empty("ip <ip>") }}{% endfor %}
+</section>
+
+<section aria-labelledby="email-title">
+  <h2 id="email-title">OSINT de email</h2>
+  {% for record in email %}
+  <details class="card">
+    {{ heading(record, record.data.found | length ~ (" servicio" if record.data.found | length == 1 else " servicios")) }}
+    <div class="body">
+      <h3>Con cuenta</h3>
+      <ul class="list">
+        {% for domain in record.data.found %}<li class="badge">{{ domain }}</li>{% else %}<li>Ninguno</li>{% endfor %}
+      </ul>
+      <p class="warn">
+        {{ record.data.inconclusive | length }} de {{ record.data.checked }} servicios no han dado una respuesta fiable.
+      </p>
+      {% if record.data.username %}
+      <h3>Perfiles de {{ record.data.username }}</h3>
+      <ul class="list">
+        {% for profile in record.data.profiles %}
+        <li class="badge"><a href="{{ profile.url }}" target="_blank" rel="noopener noreferrer">{{ profile.site }}</a></li>
+        {% else %}<li>Ninguno</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </details>
+  {% else %}{{ empty("email <correo>") }}{% endfor %}
+</section>
+{% endblock %}
